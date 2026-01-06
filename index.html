@@ -1,0 +1,2560 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Market Pro - إدارة السوبر ماركت</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- إضافة Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+    <style>
+        /* متغيرات الألوان */
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --accent-color: #e74c3c;
+            --success-color: #2ecc71;
+            --warning-color: #f39c12;
+            --light-color: #ecf0f1;
+            --dark-color: #2c3e50;
+            --gray-color: #95a5a6;
+            --glass-bg: rgba(255, 255, 255, 0.15);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            --transition: all 0.3s ease;
+        }
+
+        /* إعدادات عامة */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        /* الشريط العلوي */
+        .header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo i {
+            color: var(--secondary-color);
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .user-name {
+            font-weight: 600;
+            font-size: 16px;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: var(--secondary-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+        }
+
+        .datetime-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .date, .time {
+            font-size: 16px;
+            font-weight: 500;
+        }
+
+        .time {
+            font-size: 22px;
+            font-weight: bold;
+            color: var(--secondary-color);
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .btn-icon {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+        }
+
+        .btn-icon:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        /* القائمة الجانبية */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            right: -350px;
+            width: 350px;
+            height: 100vh;
+            background-color: white;
+            box-shadow: -5px 0 15px rgba(0, 0, 0, 0.1);
+            transition: var(--transition);
+            z-index: 1000;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .sidebar.active {
+            right: 0;
+        }
+
+        .sidebar-overlay {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 999;
+            display: none;
+        }
+
+        .sidebar-overlay.active {
+            display: block;
+        }
+
+        .sidebar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .sidebar-title {
+            font-size: 22px;
+            color: var(--primary-color);
+            font-weight: bold;
+        }
+
+        .close-sidebar {
+            background: none;
+            border: none;
+            font-size: 24px;
+            color: var(--gray-color);
+            cursor: pointer;
+        }
+
+        .menu-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: var(--transition);
+            color: #555;
+            text-decoration: none;
+        }
+
+        .menu-item:hover {
+            background-color: #f0f7ff;
+            color: var(--secondary-color);
+        }
+
+        .menu-item.active {
+            background-color: #e3f2fd;
+            color: var(--secondary-color);
+            font-weight: 600;
+        }
+
+        .menu-item i {
+            font-size: 20px;
+            width: 24px;
+            text-align: center;
+        }
+
+        /* المحتوى الرئيسي */
+        .main-content {
+            padding: 25px;
+            transition: var(--transition);
+        }
+
+        .main-content.sidebar-open {
+            margin-left: -350px;
+        }
+
+        .section-title {
+            font-size: 24px;
+            color: var(--primary-color);
+            margin-bottom: 25px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #eee;
+        }
+
+        /* الكروت */
+        .card {
+            background-color: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+            margin-bottom: 25px;
+            border: 1px solid #eee;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .card-title {
+            font-size: 20px;
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        /* النماذج */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: var(--transition);
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--secondary-color);
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+        }
+
+        .form-row {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .form-row .form-group {
+            flex: 1;
+            margin-bottom: 0;
+        }
+
+        /* الأزرار */
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background-color: var(--secondary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #2980b9;
+        }
+
+        .btn-success {
+            background-color: var(--success-color);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background-color: #27ae60;
+        }
+
+        .btn-danger {
+            background-color: var(--accent-color);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background-color: #c0392b;
+        }
+
+        .btn-warning {
+            background-color: var(--warning-color);
+            color: white;
+        }
+
+        .btn-warning:hover {
+            background-color: #e67e22;
+        }
+
+        /* الجداول */
+        .table-container {
+            overflow-x: auto;
+            margin-top: 20px;
+        }
+
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 800px;
+        }
+
+        .table th {
+            background-color: #f8f9fa;
+            padding: 15px;
+            text-align: right;
+            font-weight: 600;
+            color: var(--primary-color);
+            border-bottom: 2px solid #eee;
+        }
+
+        .table td {
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .table tr:hover {
+            background-color: #f9f9f9;
+        }
+
+        /* شاشة تسجيل الدخول */
+        .login-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+        }
+
+        .login-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px;
+            width: 100%;
+            max-width: 450px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--glass-border);
+            animation: fadeIn 0.8s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 35px;
+        }
+
+        .login-title {
+            font-size: 32px;
+            color: white;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .login-subtitle {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 16px;
+        }
+
+        .login-form .form-group {
+            margin-bottom: 25px;
+        }
+
+        .login-form .form-label {
+            color: white;
+            margin-bottom: 10px;
+        }
+
+        .login-form .form-control {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .login-form .form-control:focus {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.4);
+            box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
+        }
+
+        .login-form .form-control::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .btn-login {
+            width: 100%;
+            padding: 16px;
+            background: white;
+            color: #764ba2;
+            font-weight: bold;
+            font-size: 18px;
+            border-radius: 10px;
+            margin-top: 10px;
+            border: none;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .btn-login:hover {
+            background: rgba(255, 255, 255, 0.9);
+            transform: translateY(-2px);
+        }
+
+        /* نوافذ منبثقة */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1100;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background-color: white;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 800px;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            animation: modalFadeIn 0.3s ease;
+        }
+
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: translateY(-30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .modal-title {
+            font-size: 24px;
+            color: var(--primary-color);
+            font-weight: bold;
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 28px;
+            color: var(--gray-color);
+            cursor: pointer;
+            line-height: 1;
+        }
+
+        /* رسائل الترحيب */
+        .welcome-modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            z-index: 1200;
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+            display: none;
+        }
+
+        .welcome-modal.active {
+            display: block;
+            animation: welcomeFadeIn 0.5s ease;
+        }
+
+        @keyframes welcomeFadeIn {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+            100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        }
+
+        .welcome-icon {
+            font-size: 60px;
+            color: var(--secondary-color);
+            margin-bottom: 20px;
+        }
+
+        .welcome-title {
+            font-size: 28px;
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+
+        .welcome-text {
+            color: #666;
+            font-size: 18px;
+            margin-bottom: 25px;
+        }
+
+        /* التكيف مع الموبايل */
+        @media (max-width: 768px) {
+            .header {
+                flex-wrap: wrap;
+                padding: 15px;
+            }
+            
+            .datetime-container {
+                order: 3;
+                width: 100%;
+                margin-top: 15px;
+                flex-direction: row;
+                justify-content: space-between;
+            }
+            
+            .logo {
+                font-size: 20px;
+            }
+            
+            .sidebar {
+                width: 300px;
+            }
+            
+            .main-content.sidebar-open {
+                margin-left: -300px;
+            }
+            
+            .form-row {
+                flex-direction: column;
+                gap: 0;
+            }
+            
+            .card {
+                padding: 20px;
+            }
+            
+            .btn {
+                padding: 10px 20px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .header-controls {
+                gap: 10px;
+            }
+            
+            .btn-icon {
+                width: 36px;
+                height: 36px;
+                font-size: 18px;
+            }
+            
+            .sidebar {
+                width: 280px;
+            }
+            
+            .main-content.sidebar-open {
+                margin-left: -280px;
+            }
+            
+            .modal-content {
+                padding: 20px;
+            }
+        }
+
+        /* تأثيرات النمط الزجاجي */
+        .glass-effect {
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--shadow);
+        }
+
+        /* التألق عند التركيز */
+        .glow-on-focus:focus {
+            box-shadow: 0 0 15px rgba(52, 152, 219, 0.5);
+        }
+
+        /* حالات التحميل */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid var(--secondary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* التنبيهات */
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .alert-success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .alert-warning {
+            background-color: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+
+        .close-alert {
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            color: inherit;
+        }
+    </style>
+</head>
+<body>
+    <!-- شاشة تسجيل الدخول -->
+    <div id="loginScreen" class="login-container">
+        <div class="login-card">
+            <div class="login-header">
+                <h1 class="login-title">Market Pro</h1>
+                <p class="login-subtitle">نظام إدارة السوبر ماركت المتكامل</p>
+            </div>
+            <form id="loginForm" class="login-form">
+                <div class="form-group">
+                    <label class="form-label" for="username">اسم المستخدم</label>
+                    <input type="text" id="username" class="form-control glow-on-focus" placeholder="أدخل اسم المستخدم">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="password">كلمة المرور</label>
+                    <input type="password" id="password" class="form-control glow-on-focus" placeholder="أدخل كلمة المرور">
+                </div>
+                <button type="submit" class="btn-login" id="loginBtn">
+                    <span id="loginText">تسجيل الدخول</span>
+                    <span id="loginSpinner" class="loading" style="display: none;"></span>
+                </button>
+                <div style="text-align: center; margin-top: 20px; color: rgba(255, 255, 255, 0.7); font-size: 14px;">
+                    اسم المستخدم الافتراضي: admin | كلمة المرور: admin
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- الواجهة الرئيسية -->
+    <div id="mainApp" style="display: none;">
+        <!-- الشريط العلوي -->
+        <header class="header">
+            <div class="logo-container">
+                <button class="btn-icon" id="menuToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <div class="logo">
+                    <i class="fas fa-shopping-cart"></i>
+                    <span>Market Pro</span>
+                </div>
+            </div>
+            
+            <div class="datetime-container">
+                <div class="date" id="currentDate">السبت، ١ يونيو ٢٠٢٣</div>
+                <div class="time" id="currentTime">12:00:00 م</div>
+            </div>
+            
+            <div class="user-info">
+                <div class="user-name" id="loggedInUser">مدير النظام</div>
+                <div class="user-avatar" id="userAvatar">م</div>
+            </div>
+            
+            <div class="header-controls">
+                <button class="btn-icon" id="styleToggle" title="تغيير السمة">
+                    <i class="fas fa-palette"></i>
+                </button>
+                <button class="btn-icon" id="notificationsBtn" title="الإشعارات">
+                    <i class="fas fa-bell"></i>
+                </button>
+                <button class="btn-icon" id="logoutBtn" title="تسجيل الخروج">
+                    <i class="fas fa-sign-out-alt"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- القائمة الجانبية -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2 class="sidebar-title">القائمة الرئيسية</h2>
+                <button class="close-sidebar" id="closeSidebar">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <a href="#" class="menu-item active" data-section="dashboard">
+                <i class="fas fa-home"></i>
+                <span>اللوحة الرئيسية</span>
+            </a>
+            
+            <a href="#" class="menu-item" data-section="createInvoice">
+                <i class="fas fa-file-invoice"></i>
+                <span>إنشاء فاتورة</span>
+            </a>
+            
+            <a href="#" class="menu-item" data-section="transferredOrders">
+                <i class="fas fa-truck-loading"></i>
+                <span>الطلبات المرحلة</span>
+            </a>
+            
+            <a href="#" class="menu-item" data-section="companyPrices">
+                <i class="fas fa-file-invoice-dollar"></i>
+                <span>قوائم أسعار الشركات</span>
+            </a>
+            
+            <a href="#" class="menu-item" data-section="inventory">
+                <i class="fas fa-boxes"></i>
+                <span>المخزون</span>
+            </a>
+            
+            <a href="#" class="menu-item" data-section="dailySales">
+                <i class="fas fa-cash-register"></i>
+                <span>المبيعات اليومية</span>
+            </a>
+            
+            <a href="#" class="menu-item" data-section="salesReports">
+                <i class="fas fa-chart-line"></i>
+                <span>تقارير المبيعات</span>
+            </a>
+            
+            <a href="#" class="menu-item" data-section="settings">
+                <i class="fas fa-cog"></i>
+                <span>الإعدادات</span>
+            </a>
+        </aside>
+
+        <!-- المحتوى الرئيسي -->
+        <main class="main-content" id="mainContent">
+            <!-- منطقة التنبيهات -->
+            <div id="alertsContainer" style="position: fixed; top: 80px; right: 20px; z-index: 1000; max-width: 400px;"></div>
+            
+            <div id="dashboardSection" class="content-section">
+                <h2 class="section-title">اللوحة الرئيسية</h2>
+                <div class="card">
+                    <h3 class="card-title">مرحباً بك في Market Pro</h3>
+                    <p>نظام إدارة السوبر ماركت المتكامل الذي يمكنك من إدارة جميع عملياتك بسهولة وكفاءة.</p>
+                    
+                    <div class="form-row" style="margin-top: 30px;">
+                        <div class="card" style="flex: 1; text-align: center; background-color: #e8f4fc;">
+                            <h4 style="color: var(--secondary-color); margin-bottom: 10px;">إجمالي المبيعات اليوم</h4>
+                            <p style="font-size: 28px; font-weight: bold;" id="todaySales">0 <span style="font-size: 16px;">ج.م</span></p>
+                        </div>
+                        
+                        <div class="card" style="flex: 1; text-align: center; background-color: #f0f8f0;">
+                            <h4 style="color: var(--success-color); margin-bottom: 10px;">عدد الفواتير اليوم</h4>
+                            <p style="font-size: 28px; font-weight: bold;" id="todayInvoices">0</p>
+                        </div>
+                        
+                        <div class="card" style="flex: 1; text-align: center; background-color: #fef5e7;">
+                            <h4 style="color: var(--warning-color); margin-bottom: 10px;">المنتجات في المخزون</h4>
+                            <p style="font-size: 28px; font-weight: bold;" id="totalProducts">0</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h3 class="card-title">العمليات السريعة</h3>
+                    <div class="form-row">
+                        <button class="btn btn-primary" onclick="showSection('createInvoice')">
+                            <i class="fas fa-file-invoice"></i> إنشاء فاتورة جديدة
+                        </button>
+                        <button class="btn btn-success" onclick="showSection('dailySales')">
+                            <i class="fas fa-cash-register"></i> بدء عملية بيع
+                        </button>
+                        <button class="btn btn-warning" onclick="showSection('inventory')">
+                            <i class="fas fa-boxes"></i> فحص المخزون
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- قسم إنشاء الفاتورة -->
+            <div id="createInvoiceSection" class="content-section" style="display: none;">
+                <h2 class="section-title">إنشاء فاتورة</h2>
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">بيانات الفاتورة</h3>
+                        <button class="btn btn-primary" id="selectCompanyBtn">
+                            <i class="fas fa-building"></i> اختر اسم الشركة
+                        </button>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">رقم الفاتورة</label>
+                        <input type="text" class="form-control" id="invoiceNumber" value="1000" readonly>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">الشركة</label>
+                        <input type="text" class="form-control" id="selectedCompany" placeholder="لم يتم اختيار شركة بعد" readonly>
+                        <input type="hidden" id="selectedCompanyId">
+                    </div>
+                    
+                    <div class="table-container">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>كود الصنف</th>
+                                    <th>اسم المنتج</th>
+                                    <th>السعر</th>
+                                    <th>الكمية المطلوبة</th>
+                                    <th>المخزون</th>
+                                    <th>المبلغ</th>
+                                    <th>الإجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="invoiceItems">
+                                <tr>
+                                    <td colspan="7" style="text-align: center; color: #999;">لم تتم إضافة أي أصناف بعد</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">كود الصنف</label>
+                            <input type="text" class="form-control" id="productCode" placeholder="أدخل كود الصنف">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">الكمية</label>
+                            <input type="number" class="form-control" id="productQuantity" placeholder="الكمية" min="1" value="1">
+                        </div>
+                        <div class="form-group">
+                            <button class="btn btn-success" style="margin-top: 25px;" id="addProductBtn">
+                                <i class="fas fa-plus"></i> إضافة صنف
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group" style="margin-top: 30px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; background-color: #f8f9fa; padding: 20px; border-radius: 8px;">
+                            <h4 style="margin: 0;">إجمالي الفاتورة:</h4>
+                            <h3 style="margin: 0; color: var(--primary-color);" id="invoiceTotal">0.00 ج.م</h3>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group" style="display: flex; gap: 15px; justify-content: flex-end; margin-top: 30px;">
+                        <button class="btn btn-warning" id="printInvoiceBtn">
+                            <i class="fas fa-print"></i> طباعة الفاتورة
+                        </button>
+                        <button class="btn btn-success" id="saveInvoiceBtn">
+                            <i class="fas fa-save"></i> حفظ وترحيل
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- قسم الطلبات المرحلة -->
+            <div id="transferredOrdersSection" class="content-section" style="display: none;">
+                <h2 class="section-title">الطلبات المرحلة</h2>
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">بحث الطلبات</h3>
+                        <div style="display: flex; gap: 10px;">
+                            <input type="text" class="form-control" id="searchOrders" style="width: 250px;" placeholder="ابحث باسم الشركة، كود، صنف أو رقم فاتورة">
+                            <button class="btn btn-primary" id="searchOrdersBtn">
+                                <i class="fas fa-search"></i> بحث
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="table-container">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>رقم الفاتورة</th>
+                                    <th>اسم الشركة</th>
+                                    <th>كود الشركة</th>
+                                    <th>القيمة</th>
+                                    <th>تاريخ الطلب</th>
+                                    <th>حالة التسليم</th>
+                                    <th>الإجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ordersTableBody">
+                                <!-- سيتم تعبئته بالبيانات من Firebase -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- قسم قوائم أسعار الشركات -->
+            <div id="companyPricesSection" class="content-section" style="display: none;">
+                <h2 class="section-title">قوائم أسعار الشركات</h2>
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">إدارة قوائم الأسعار</h3>
+                        <div style="display: flex; gap: 10px;">
+                            <input type="text" class="form-control" id="searchCompanyInput" style="width: 250px;" placeholder="ابحث باسم الشركة أو كود">
+                            <button class="btn btn-primary" id="searchCompanyBtn">
+                                <i class="fas fa-search"></i> بحث
+                            </button>
+                            <button class="btn btn-success" id="addCompanyBtn">
+                                <i class="fas fa-plus"></i> إضافة شركة
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="table-container">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>كود الشركة</th>
+                                    <th>اسم الشركة</th>
+                                    <th>عدد الأصناف</th>
+                                    <th>تاريخ آخر تحديث</th>
+                                    <th>الإجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="companiesTableBody">
+                                <!-- سيتم تعبئته بالبيانات من Firebase -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- قسم المخزون -->
+            <div id="inventorySection" class="content-section" style="display: none;">
+                <h2 class="section-title">المخزون</h2>
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">المنتجات في المخزون</h3>
+                        <div style="display: flex; gap: 10px;">
+                            <input type="text" class="form-control" id="searchInventory" style="width: 250px;" placeholder="ابحث باسم الشركة، كود أو صنف">
+                            <button class="btn btn-primary" id="searchInventoryBtn">
+                                <i class="fas fa-search"></i> بحث
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="table-container">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>كود المنتج</th>
+                                    <th>اسم المنتج</th>
+                                    <th>الشركة</th>
+                                    <th>الكمية في المخزون</th>
+                                    <th>سعر الشراء</th>
+                                    <th>سعر البيع</th>
+                                    <th>تاريخ آخر حركة</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inventoryTableBody">
+                                <!-- سيتم تعبئته بالبيانات من Firebase -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- قسم المبيعات اليومية -->
+            <div id="dailySalesSection" class="content-section" style="display: none;">
+                <h2 class="section-title">المبيعات اليومية</h2>
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">نقطة البيع (POS)</h3>
+                        <div style="display: flex; gap: 10px;">
+                            <button class="btn btn-success" id="completeSaleBtn">
+                                <i class="fas fa-check-circle"></i> إتمام البيع
+                            </button>
+                            <button class="btn btn-warning" id="printReceiptBtn">
+                                <i class="fas fa-print"></i> طباعة الإيصال
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group" style="flex: 2;">
+                            <label class="form-label">كود الصنف</label>
+                            <input type="text" class="form-control glow-on-focus" id="saleProductCode" placeholder="أدخل كود الصنف">
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label class="form-label">الكمية</label>
+                            <input type="number" class="form-control" id="saleProductQuantity" min="1" value="1">
+                        </div>
+                        <div class="form-group" style="flex: 1; display: flex; align-items: flex-end;">
+                            <button class="btn btn-primary" id="addSaleProductBtn" style="width: 100%;">
+                                <i class="fas fa-plus"></i> إضافة
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="table-container" style="max-height: 300px; overflow-y: auto;">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>كود الصنف</th>
+                                    <th>اسم المنتج</th>
+                                    <th>السعر</th>
+                                    <th>الكمية</th>
+                                    <th>المجموع</th>
+                                    <th>الإجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="saleItems">
+                                <tr>
+                                    <td colspan="6" style="text-align: center; color: #999;">لم تتم إضافة أي أصناف بعد</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="form-row" style="margin-top: 30px;">
+                        <div class="form-group" style="flex: 1;">
+                            <label class="form-label">إجمالي الفاتورة</label>
+                            <input type="text" class="form-control" id="saleTotal" value="0.00 ج.م" readonly style="font-size: 20px; font-weight: bold; text-align: center;">
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label class="form-label">المبلغ المستلم من العميل</label>
+                            <input type="number" class="form-control glow-on-focus" id="amountReceived" placeholder="أدخل المبلغ المستلم" min="0">
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label class="form-label">المبلغ المتبقي (الخردة)</label>
+                            <input type="text" class="form-control" id="changeAmount" value="0.00 ج.م" readonly style="font-size: 18px; text-align: center; color: var(--accent-color); font-weight: bold;">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- قسم تقارير المبيعات -->
+            <div id="salesReportsSection" class="content-section" style="display: none;">
+                <h2 class="section-title">تقارير المبيعات</h2>
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">بحث في المبيعات</h3>
+                        <div style="display: flex; gap: 10px;">
+                            <input type="date" class="form-control" id="startDate" style="width: 180px;">
+                            <input type="date" class="form-control" id="endDate" style="width: 180px;">
+                            <input type="text" class="form-control" id="companyFilter" style="width: 200px;" placeholder="اسم الشركة">
+                            <button class="btn btn-primary" id="searchSalesBtn">
+                                <i class="fas fa-search"></i> بحث
+                            </button>
+                            <button class="btn btn-warning" id="exportExcelBtn">
+                                <i class="fas fa-file-excel"></i> تصدير إكسيل
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="table-container">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>رقم الفاتورة</th>
+                                    <th>التاريخ</th>
+                                    <th>اسم العميل</th>
+                                    <th>عدد الأصناف</th>
+                                    <th>إجمالي الفاتورة</th>
+                                    <th>المبلغ المدفوع</th>
+                                    <th>المتبقي</th>
+                                    <th>طريقة الدفع</th>
+                                </tr>
+                            </thead>
+                            <tbody id="salesTableBody">
+                                <!-- سيتم تعبئته بالبيانات من Firebase -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- قسم الإعدادات -->
+            <div id="settingsSection" class="content-section" style="display: none;">
+                <h2 class="section-title">الإعدادات</h2>
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">إعدادات النظام</h3>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">اسم البرنامج</label>
+                        <input type="text" class="form-control" id="appName" value="Market Pro">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">نسبة الربح (%)</label>
+                        <input type="number" class="form-control" id="profitPercentage" value="14" min="0" max="100">
+                    </div>
+                    
+                    <div class="form-group">
+                        <h4 style="margin-bottom: 15px;">إدارة المستخدمين</h4>
+                        <button class="btn btn-success" id="addUserBtn">
+                            <i class="fas fa-user-plus"></i> إنشاء حساب جديد
+                        </button>
+                    </div>
+                    
+                    <div class="table-container">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>اسم المستخدم</th>
+                                    <th>الوظيفة</th>
+                                    <th>تاريخ الإنشاء</th>
+                                    <th>الإجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usersTableBody">
+                                <!-- سيتم تعبئته بالبيانات من Firebase -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="form-group">
+                        <h4 style="margin-bottom: 15px;">بيانات الموظفين</h4>
+                        <button class="btn btn-primary" id="addEmployeeBtn">
+                            <i class="fas fa-plus"></i> إضافة موظف
+                        </button>
+                    </div>
+                    
+                    <div class="table-container">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>اسم الموظف</th>
+                                    <th>رقم الهاتف</th>
+                                    <th>العنوان</th>
+                                    <th>تاريخ بداية العمل</th>
+                                </tr>
+                            </thead>
+                            <tbody id="employeesTableBody">
+                                <!-- سيتم تعبئته بالبيانات من Firebase -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- نافذة اختيار الشركة -->
+        <div class="modal" id="companyModal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 class="modal-title">اختر اسم الشركة</h3>
+                    <button class="close-modal" id="closeCompanyModal">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">بحث عن الشركة</label>
+                    <input type="text" class="form-control" id="searchCompany" placeholder="اكتب أول حروف اسم الشركة للبحث">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">الشركات المتاحة</label>
+                    <select class="form-control" id="companySelect" size="5">
+                        <!-- سيتم تعبئته بالبيانات من Firebase -->
+                    </select>
+                </div>
+                
+                <div class="form-group" style="display: flex; justify-content: flex-end; gap: 15px; margin-top: 30px;">
+                    <button class="btn btn-danger" id="cancelCompanySelect">إلغاء</button>
+                    <button class="btn btn-success" id="confirmCompanySelect">تأكيد الاختيار</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- نافذة إضافة شركة -->
+        <div class="modal" id="addCompanyModal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 class="modal-title">إضافة شركة جديدة</h3>
+                    <button class="close-modal" id="closeAddCompanyModal">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">كود الشركة</label>
+                        <input type="text" class="form-control" id="companyCode" value="15" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">اسم الشركة</label>
+                        <input type="text" class="form-control" id="companyName" placeholder="أدخل اسم الشركة">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <h4 style="margin-bottom: 15px;">أصناف الشركة</h4>
+                    <div class="table-container">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>كود الصنف</th>
+                                    <th>اسم الصنف</th>
+                                    <th>السعر قبل الضريبة</th>
+                                    <th>قيمة المنتج بعد الضريبة</th>
+                                </tr>
+                            </thead>
+                            <tbody id="companyProducts">
+                                <tr>
+                                    <td colspan="4" style="text-align: center; color: #999;">لم تتم إضافة أي أصناف بعد</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="form-row" style="margin-top: 15px;">
+                        <div class="form-group">
+                            <button class="btn btn-primary" id="addProductToCompany">
+                                <i class="fas fa-plus"></i> إضافة صنف
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="form-group" style="display: flex; justify-content: flex-end; gap: 15px; margin-top: 30px;">
+                    <button class="btn btn-danger" id="cancelAddCompany">إلغاء</button>
+                    <button class="btn btn-success" id="saveCompany">حفظ القائمة</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- رسالة ترحيب -->
+        <div class="welcome-modal" id="welcomeModal">
+            <div class="welcome-icon">
+                <i class="fas fa-handshake"></i>
+            </div>
+            <h3 class="welcome-title">مرحباً بك!</h3>
+            <p class="welcome-text" id="welcomeMessage">تم تسجيل دخولك بنجاح إلى نظام Market Pro</p>
+            <button class="btn btn-primary" id="closeWelcomeModal" style="width: 100%;">متابعة</button>
+        </div>
+    </div>
+
+    <script>
+        // تهيئة Firebase
+        const firebaseConfig = {
+            apiKey: "AIzaSyAYdWvZbTTkGlfI6vv02EFUMbw5eeF4UpU",
+            authDomain: "sample-firebase-adddi-app.firebaseapp.com",
+            databaseURL: "https://sample-firebase-adddi-app-default-rtdb.firebaseio.com",
+            projectId: "sample-firebase-adddi-app",
+            storageBucket: "sample-firebase-adddi-app.firebasestorage.app",
+            messagingSenderId: "1013529485030",
+            appId: "1:1013529485030:web:3dd9b79cd7d7ba41b42527"
+        };
+
+        // تهيئة Firebase
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+        const realtimeDb = firebase.database();
+
+        // بيانات التطبيق
+        let currentUser = null;
+        let invoiceCounter = 1000;
+        let invoiceItems = [];
+        let saleItems = [];
+        let isGlassTheme = false;
+        let companies = [];
+        let products = [];
+        let invoices = [];
+
+        // تحديث التاريخ والوقت
+        function updateDateTime() {
+            const now = new Date();
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            const dateString = now.toLocaleDateString('ar-EG', options);
+            document.getElementById('currentDate').textContent = dateString;
+            
+            let hours = now.getHours();
+            let minutes = now.getMinutes();
+            let seconds = now.getSeconds();
+            const ampm = hours >= 12 ? 'م' : 'ص';
+            hours = hours % 12;
+            hours = hours ? hours : 12;
+            minutes = minutes < 10 ? '0' + minutes : minutes;
+            seconds = seconds < 10 ? '0' + seconds : seconds;
+            
+            const timeString = `${hours}:${minutes}:${seconds} ${ampm}`;
+            document.getElementById('currentTime').textContent = timeString;
+        }
+
+        // تحديث التاريخ والوقت كل ثانية
+        setInterval(updateDateTime, 1000);
+        updateDateTime();
+
+        // عرض تنبيه
+        function showAlert(message, type = 'success') {
+            const alertsContainer = document.getElementById('alertsContainer');
+            const alertId = 'alert-' + Date.now();
+            
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type}`;
+            alertDiv.id = alertId;
+            alertDiv.innerHTML = `
+                <span>${message}</span>
+                <button class="close-alert" onclick="document.getElementById('${alertId}').remove()">
+                    <i class="fas fa-times"></i>
+                </button>
+            `;
+            
+            alertsContainer.appendChild(alertDiv);
+            
+            // إزالة التنبيه بعد 5 ثواني
+            setTimeout(() => {
+                if (document.getElementById(alertId)) {
+                    document.getElementById(alertId).remove();
+                }
+            }, 5000);
+        }
+
+        // جلب الشركات من Firebase
+        async function loadCompanies() {
+            try {
+                const companiesSnapshot = await db.collection('companies').get();
+                companies = [];
+                companiesSnapshot.forEach(doc => {
+                    companies.push({
+                        id: doc.id,
+                        ...doc.data()
+                    });
+                });
+                
+                // تحديث قائمة الشركات في نافذة الاختيار
+                const companySelect = document.getElementById('companySelect');
+                companySelect.innerHTML = '';
+                
+                companies.forEach(company => {
+                    const option = document.createElement('option');
+                    option.value = company.id;
+                    option.textContent = `${company.name} (كود: ${company.code})`;
+                    companySelect.appendChild(option);
+                });
+                
+                // تحديث جدول الشركات
+                updateCompaniesTable();
+                
+            } catch (error) {
+                console.error("خطأ في جلب الشركات:", error);
+                showAlert('حدث خطأ في جلب بيانات الشركات', 'error');
+            }
+        }
+
+        // تحديث جدول الشركات
+        function updateCompaniesTable() {
+            const tableBody = document.getElementById('companiesTableBody');
+            tableBody.innerHTML = '';
+            
+            companies.forEach(company => {
+                const row = tableBody.insertRow();
+                row.innerHTML = `
+                    <td>${company.code}</td>
+                    <td>${company.name}</td>
+                    <td>${company.products ? company.products.length : 0}</td>
+                    <td>${company.updatedAt ? new Date(company.updatedAt.seconds * 1000).toLocaleDateString('ar-EG') : 'غير معروف'}</td>
+                    <td>
+                        <button class="btn btn-sm btn-primary" style="padding: 5px 10px; font-size: 14px;" onclick="viewCompany('${company.id}')">
+                            <i class="fas fa-eye"></i> عرض
+                        </button>
+                        <button class="btn btn-sm btn-warning" style="padding: 5px 10px; font-size: 14px;" onclick="editCompany('${company.id}')">
+                            <i class="fas fa-edit"></i> تعديل
+                        </button>
+                    </td>
+                `;
+            });
+        }
+
+        // جلب المنتجات من Firebase
+        async function loadProducts() {
+            try {
+                const productsSnapshot = await db.collection('products').get();
+                products = [];
+                productsSnapshot.forEach(doc => {
+                    products.push({
+                        id: doc.id,
+                        ...doc.data()
+                    });
+                });
+                
+                // تحديث إحصائيات المخزون
+                updateInventoryStats();
+                
+            } catch (error) {
+                console.error("خطأ في جلب المنتجات:", error);
+            }
+        }
+
+        // تحديث إحصائيات المخزون
+        function updateInventoryStats() {
+            const totalProducts = products.reduce((sum, product) => sum + (product.stock || 0), 0);
+            document.getElementById('totalProducts').textContent = totalProducts;
+        }
+
+        // جلب الفواتير من Firebase
+        async function loadInvoices() {
+            try {
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                
+                const invoicesSnapshot = await db.collection('invoices')
+                    .where('createdAt', '>=', firebase.firestore.Timestamp.fromDate(today))
+                    .get();
+                
+                invoices = [];
+                let todaySalesTotal = 0;
+                
+                invoicesSnapshot.forEach(doc => {
+                    const invoice = {
+                        id: doc.id,
+                        ...doc.data()
+                    };
+                    invoices.push(invoice);
+                    
+                    if (invoice.total) {
+                        todaySalesTotal += invoice.total;
+                    }
+                });
+                
+                // تحديث إحصائيات اليوم
+                document.getElementById('todayInvoices').textContent = invoices.length;
+                document.getElementById('todaySales').textContent = todaySalesTotal.toFixed(2);
+                
+                // تحديث جدول الفواتير
+                updateInvoicesTable();
+                
+            } catch (error) {
+                console.error("خطأ في جلب الفواتير:", error);
+            }
+        }
+
+        // تحديث جدول الفواتير
+        function updateInvoicesTable() {
+            const tableBody = document.getElementById('ordersTableBody');
+            tableBody.innerHTML = '';
+            
+            invoices.forEach(invoice => {
+                const row = tableBody.insertRow();
+                row.innerHTML = `
+                    <td>${invoice.invoiceNumber || invoice.id}</td>
+                    <td>${invoice.companyName || 'غير معروف'}</td>
+                    <td>${invoice.companyCode || 'غير معروف'}</td>
+                    <td>${invoice.total ? invoice.total.toFixed(2) + ' ج.م' : '0.00 ج.م'}</td>
+                    <td>${invoice.createdAt ? new Date(invoice.createdAt.seconds * 1000).toLocaleDateString('ar-EG') : 'غير معروف'}</td>
+                    <td>
+                        <span class="badge" style="background-color: ${invoice.deliveryStatus === 'delivered' ? 'var(--success-color)' : 'var(--accent-color)'}; color: white; padding: 5px 10px; border-radius: 4px;">
+                            ${invoice.deliveryStatus === 'delivered' ? 'تم التسليم' : 'لم يتم التسليم'}
+                        </span>
+                    </td>
+                    <td>
+                        <button class="btn btn-sm btn-success" style="padding: 5px 10px; font-size: 14px;" onclick="markAsDelivered('${invoice.id}')">
+                            <i class="fas fa-check"></i> تم التسليم
+                        </button>
+                        <button class="btn btn-sm btn-primary" style="padding: 5px 10px; font-size: 14px;" onclick="viewInvoice('${invoice.id}')">
+                            <i class="fas fa-eye"></i> عرض
+                        </button>
+                    </td>
+                `;
+            });
+        }
+
+        // تسجيل الدخول مع Firebase
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const loginBtn = document.getElementById('loginBtn');
+            const loginText = document.getElementById('loginText');
+            const loginSpinner = document.getElementById('loginSpinner');
+            
+            // إظهار حالة التحميل
+            loginText.textContent = 'جاري تسجيل الدخول...';
+            loginSpinner.style.display = 'inline-block';
+            loginBtn.disabled = true;
+            
+            try {
+                // محاولة تسجيل الدخول باستخدام Firebase Authentication
+                const userCredential = await auth.signInWithEmailAndPassword(
+                    `${username}@marketpro.com`,
+                    password
+                );
+                
+                // جلب بيانات المستخدم من Firestore
+                const userDoc = await db.collection('users').doc(userCredential.user.uid).get();
+                
+                if (userDoc.exists) {
+                    currentUser = {
+                        uid: userCredential.user.uid,
+                        ...userDoc.data()
+                    };
+                    
+                    // إخفاء شاشة تسجيل الدخول وإظهار التطبيق
+                    document.getElementById('loginScreen').style.display = 'none';
+                    document.getElementById('mainApp').style.display = 'block';
+                    
+                    // تعيين بيانات المستخدم
+                    document.getElementById('loggedInUser').textContent = currentUser.name || currentUser.username;
+                    document.getElementById('userAvatar').textContent = currentUser.avatar || (currentUser.name || currentUser.username).charAt(0);
+                    
+                    // تحميل البيانات
+                    await loadCompanies();
+                    await loadProducts();
+                    await loadInvoices();
+                    
+                    // عرض رسالة الترحيب
+                    document.getElementById('welcomeMessage').textContent = `مرحباً ${currentUser.name || currentUser.username}! تم تسجيل دخولك بنجاح إلى نظام Market Pro`;
+                    document.getElementById('welcomeModal').classList.add('active');
+                    
+                    // تحديث الوقت مباشرة بعد تسجيل الدخول
+                    updateDateTime();
+                    
+                    showAlert('تم تسجيل الدخول بنجاح', 'success');
+                    
+                } else {
+                    throw new Error('المستخدم غير موجود في قاعدة البيانات');
+                }
+                
+            } catch (error) {
+                console.error("خطأ في تسجيل الدخول:", error);
+                
+                // في حالة الفشل، استخدام بيانات افتراضية للاختبار
+                if (username === 'admin' && password === 'admin') {
+                    currentUser = {
+                        uid: 'default-admin',
+                        username: 'admin',
+                        name: 'مدير النظام',
+                        role: 'مدير',
+                        avatar: 'م'
+                    };
+                    
+                    document.getElementById('loginScreen').style.display = 'none';
+                    document.getElementById('mainApp').style.display = 'block';
+                    
+                    document.getElementById('loggedInUser').textContent = currentUser.name;
+                    document.getElementById('userAvatar').textContent = currentUser.avatar;
+                    
+                    // تحميل البيانات
+                    await loadCompanies();
+                    await loadProducts();
+                    await loadInvoices();
+                    
+                    document.getElementById('welcomeMessage').textContent = `مرحباً ${currentUser.name}! تم تسجيل دخولك بنجاح إلى نظام Market Pro`;
+                    document.getElementById('welcomeModal').classList.add('active');
+                    
+                    updateDateTime();
+                    showAlert('تم تسجيل الدخول بنجاح (وضع الاختبار)', 'success');
+                } else {
+                    showAlert('اسم المستخدم أو كلمة المرور غير صحيحة. حاول مرة أخرى.', 'error');
+                }
+            } finally {
+                // إعادة تعيين زر تسجيل الدخول
+                loginText.textContent = 'تسجيل الدخول';
+                loginSpinner.style.display = 'none';
+                loginBtn.disabled = false;
+            }
+        });
+
+        // إغلاق رسالة الترحيب
+        document.getElementById('closeWelcomeModal').addEventListener('click', function() {
+            document.getElementById('welcomeModal').classList.remove('active');
+        });
+
+        // فتح وإغلاق القائمة الجانبية
+        document.getElementById('menuToggle').addEventListener('click', function() {
+            document.getElementById('sidebar').classList.add('active');
+            document.getElementById('sidebarOverlay').classList.add('active');
+            document.getElementById('mainContent').classList.add('sidebar-open');
+        });
+
+        document.getElementById('closeSidebar').addEventListener('click', closeSidebar);
+        document.getElementById('sidebarOverlay').addEventListener('click', closeSidebar);
+
+        function closeSidebar() {
+            document.getElementById('sidebar').classList.remove('active');
+            document.getElementById('sidebarOverlay').classList.remove('active');
+            document.getElementById('mainContent').classList.remove('sidebar-open');
+        }
+
+        // التنقل بين الأقسام
+        const menuItems = document.querySelectorAll('.menu-item');
+        menuItems.forEach(item => {
+            item.addEventListener('click', function(e) {
+                e.preventDefault();
+                
+                // إزالة النشاط من جميع العناصر
+                menuItems.forEach(i => i.classList.remove('active'));
+                // إضافة النشاط للعنصر الحالي
+                this.classList.add('active');
+                
+                // إظهار القسم المحدد
+                const sectionId = this.getAttribute('data-section') + 'Section';
+                showSection(sectionId.replace('Section', ''));
+                
+                // إغلاق القائمة الجانبية (على الأجهزة المحمولة)
+                if (window.innerWidth <= 768) {
+                    closeSidebar();
+                }
+            });
+        });
+
+        // عرض القسم المحدد
+        function showSection(sectionName) {
+            // إخفاء جميع الأقسام
+            const sections = document.querySelectorAll('.content-section');
+            sections.forEach(section => {
+                section.style.display = 'none';
+            });
+            
+            // إظهار القسم المطلوب
+            const targetSection = document.getElementById(sectionName + 'Section');
+            if (targetSection) {
+                targetSection.style.display = 'block';
+            }
+            
+            // تحديث القائمة النشطة
+            menuItems.forEach(item => {
+                item.classList.remove('active');
+                if (item.getAttribute('data-section') === sectionName) {
+                    item.classList.add('active');
+                }
+            });
+        }
+
+        // فتح نافذة اختيار الشركة
+        document.getElementById('selectCompanyBtn').addEventListener('click', async function() {
+            await loadCompanies();
+            document.getElementById('companyModal').classList.add('active');
+        });
+
+        // إغلاق نافذة اختيار الشركة
+        document.getElementById('closeCompanyModal').addEventListener('click', function() {
+            document.getElementById('companyModal').classList.remove('active');
+        });
+
+        document.getElementById('cancelCompanySelect').addEventListener('click', function() {
+            document.getElementById('companyModal').classList.remove('active');
+        });
+
+        // تأكيد اختيار الشركة
+        document.getElementById('confirmCompanySelect').addEventListener('click', function() {
+            const companySelect = document.getElementById('companySelect');
+            const selectedIndex = companySelect.selectedIndex;
+            
+            if (selectedIndex >= 0) {
+                const companyId = companySelect.value;
+                const company = companies.find(c => c.id === companyId);
+                
+                if (company) {
+                    document.getElementById('selectedCompany').value = company.name;
+                    document.getElementById('selectedCompanyId').value = company.id;
+                    document.getElementById('companyModal').classList.remove('active');
+                    showAlert(`تم اختيار شركة ${company.name}`, 'success');
+                }
+            } else {
+                showAlert('يرجى اختيار شركة من القائمة', 'error');
+            }
+        });
+
+        // بحث في قائمة الشركات
+        document.getElementById('searchCompany').addEventListener('input', function() {
+            const searchTerm = this.value.toLowerCase();
+            const options = document.getElementById('companySelect').options;
+            
+            for (let i = 0; i < options.length; i++) {
+                const optionText = options[i].text.toLowerCase();
+                if (optionText.includes(searchTerm)) {
+                    options[i].style.display = '';
+                } else {
+                    options[i].style.display = 'none';
+                }
+            }
+        });
+
+        // فتح نافذة إضافة شركة
+        document.getElementById('addCompanyBtn').addEventListener('click', async function() {
+            // جلب آخر كود شركة
+            try {
+                const companiesSnapshot = await db.collection('companies')
+                    .orderBy('code', 'desc')
+                    .limit(1)
+                    .get();
+                
+                let nextCode = 10;
+                if (!companiesSnapshot.empty) {
+                    const lastCompany = companiesSnapshot.docs[0].data();
+                    nextCode = parseInt(lastCompany.code) + 1;
+                }
+                
+                document.getElementById('companyCode').value = nextCode;
+                document.getElementById('addCompanyModal').classList.add('active');
+                
+            } catch (error) {
+                console.error("خطأ في جلب آخر كود شركة:", error);
+                document.getElementById('addCompanyModal').classList.add('active');
+            }
+        });
+
+        // إغلاق نافذة إضافة شركة
+        document.getElementById('closeAddCompanyModal').addEventListener('click', function() {
+            document.getElementById('addCompanyModal').classList.remove('active');
+        });
+
+        document.getElementById('cancelAddCompany').addEventListener('click', function() {
+            document.getElementById('addCompanyModal').classList.remove('active');
+        });
+
+        // إضافة صنف إلى الشركة
+        document.getElementById('addProductToCompany').addEventListener('click', function() {
+            const tableBody = document.getElementById('companyProducts');
+            
+            // إذا كان الجدول يحتوي على رسالة فارغة، قم بإزالتها
+            if (tableBody.rows.length === 1 && tableBody.rows[0].cells[0].colSpan === 4) {
+                tableBody.innerHTML = '';
+            }
+            
+            // إضافة صف جديد
+            const newRow = tableBody.insertRow();
+            newRow.innerHTML = `
+                <td><input type="text" class="form-control" placeholder="كود الصنف"></td>
+                <td><input type="text" class="form-control" placeholder="اسم الصنف"></td>
+                <td><input type="number" class="form-control" placeholder="السعر قبل الضريبة" min="0"></td>
+                <td><input type="number" class="form-control" placeholder="السعر بعد الضريبة" min="0"></td>
+            `;
+        });
+
+        // حفظ الشركة في Firebase
+        document.getElementById('saveCompany').addEventListener('click', async function() {
+            const companyCode = document.getElementById('companyCode').value;
+            const companyName = document.getElementById('companyName').value;
+            
+            if (!companyName) {
+                showAlert('يرجى إدخال اسم الشركة', 'error');
+                return;
+            }
+            
+            try {
+                // تجميع بيانات المنتجات
+                const tableBody = document.getElementById('companyProducts');
+                const productRows = tableBody.rows;
+                const companyProducts = [];
+                
+                for (let i = 0; i < productRows.length; i++) {
+                    const inputs = productRows[i].getElementsByTagName('input');
+                    const product = {
+                        code: inputs[0].value,
+                        name: inputs[1].value,
+                        priceBeforeTax: parseFloat(inputs[2].value) || 0,
+                        priceAfterTax: parseFloat(inputs[3].value) || 0
+                    };
+                    
+                    if (product.code && product.name) {
+                        companyProducts.push(product);
+                    }
+                }
+                
+                // حفظ الشركة في Firebase
+                const companyData = {
+                    code: companyCode,
+                    name: companyName,
+                    products: companyProducts,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                };
+                
+                await db.collection('companies').add(companyData);
+                
+                showAlert('تم حفظ الشركة بنجاح', 'success');
+                document.getElementById('addCompanyModal').classList.remove('active');
+                
+                // تحديث قائمة الشركات
+                await loadCompanies();
+                
+                // إعادة تعيين النموذج
+                document.getElementById('companyName').value = '';
+                document.getElementById('companyProducts').innerHTML = `
+                    <tr>
+                        <td colspan="4" style="text-align: center; color: #999;">لم تتم إضافة أي أصناف بعد</td>
+                    </tr>
+                `;
+                
+            } catch (error) {
+                console.error("خطأ في حفظ الشركة:", error);
+                showAlert('حدث خطأ في حفظ الشركة', 'error');
+            }
+        });
+
+        // إضافة منتج إلى الفاتورة
+        document.getElementById('addProductBtn').addEventListener('click', async function() {
+            const productCode = document.getElementById('productCode').value;
+            const quantity = parseInt(document.getElementById('productQuantity').value);
+            const companyId = document.getElementById('selectedCompanyId').value;
+            
+            if (!companyId) {
+                showAlert('يرجى اختيار شركة أولاً', 'error');
+                return;
+            }
+            
+            if (!productCode || !quantity || quantity <= 0) {
+                showAlert('يرجى إدخال كود المنتج وكمية صحيحة', 'error');
+                return;
+            }
+            
+            try {
+                // البحث عن المنتج في قاعدة البيانات
+                const productQuery = await db.collection('products')
+                    .where('code', '==', productCode)
+                    .limit(1)
+                    .get();
+                
+                let product;
+                if (!productQuery.empty) {
+                    const productDoc = productQuery.docs[0];
+                    product = {
+                        id: productDoc.id,
+                        ...productDoc.data()
+                    };
+                } else {
+                    // إذا لم يتم العثور على المنتج، إنشاء منتج افتراضي
+                    product = {
+                        code: productCode,
+                        name: 'منتج ' + productCode,
+                        price: Math.floor(Math.random() * 100) + 10,
+                        stock: Math.floor(Math.random() * 100) + 10
+                    };
+                }
+                
+                // حساب المبلغ
+                const total = (product.price || 0) * quantity;
+                
+                // إضافة المنتج إلى قائمة الفاتورة
+                invoiceItems.push({
+                    ...product,
+                    quantity,
+                    total
+                });
+                
+                // تحديث جدول الفاتورة
+                updateInvoiceTable();
+                
+                // تفريغ حقول الإدخال
+                document.getElementById('productCode').value = '';
+                document.getElementById('productQuantity').value = '1';
+                
+                // تركيز على حقل كود المنتج
+                document.getElementById('productCode').focus();
+                
+                showAlert('تم إضافة المنتج إلى الفاتورة', 'success');
+                
+            } catch (error) {
+                console.error("خطأ في إضافة المنتج:", error);
+                showAlert('حدث خطأ في إضافة المنتج', 'error');
+            }
+        });
+
+        // تحديث جدول الفاتورة
+        function updateInvoiceTable() {
+            const tableBody = document.getElementById('invoiceItems');
+            let totalInvoice = 0;
+            
+            // تفريغ الجدول
+            tableBody.innerHTML = '';
+            
+            // إضافة جميع العناصر
+            invoiceItems.forEach((item, index) => {
+                const row = tableBody.insertRow();
+                row.innerHTML = `
+                    <td>${item.code}</td>
+                    <td>${item.name}</td>
+                    <td>${(item.price || 0).toFixed(2)} ج.م</td>
+                    <td>${item.quantity}</td>
+                    <td>${item.stock || 0}</td>
+                    <td>${(item.total || 0).toFixed(2)} ج.م</td>
+                    <td>
+                        <button class="btn btn-sm btn-danger" onclick="removeInvoiceItem(${index})" style="padding: 5px 10px; font-size: 14px;">
+                            <i class="fas fa-trash"></i> حذف
+                        </button>
+                    </td>
+                `;
+                
+                totalInvoice += (item.total || 0);
+            });
+            
+            // تحديث إجمالي الفاتورة
+            document.getElementById('invoiceTotal').textContent = totalInvoice.toFixed(2) + ' ج.م';
+        }
+
+        // حذف عنصر من الفاتورة
+        function removeInvoiceItem(index) {
+            invoiceItems.splice(index, 1);
+            updateInvoiceTable();
+            showAlert('تم حذف المنتج من الفاتورة', 'success');
+        }
+
+        // حفظ الفاتورة في Firebase
+        document.getElementById('saveInvoiceBtn').addEventListener('click', async function() {
+            if (invoiceItems.length === 0) {
+                showAlert('لا يمكن حفظ فاتورة فارغة', 'error');
+                return;
+            }
+            
+            const companyId = document.getElementById('selectedCompanyId').value;
+            const companyName = document.getElementById('selectedCompany').value;
+            
+            if (!companyId || !companyName || companyName === 'لم يتم اختيار شركة بعد') {
+                showAlert('يرجى اختيار شركة أولاً', 'error');
+                return;
+            }
+            
+            try {
+                // جلب آخر رقم فاتورة
+                const invoicesSnapshot = await db.collection('invoices')
+                    .orderBy('invoiceNumber', 'desc')
+                    .limit(1)
+                    .get();
+                
+                let nextInvoiceNumber = 1000;
+                if (!invoicesSnapshot.empty) {
+                    const lastInvoice = invoicesSnapshot.docs[0].data();
+                    nextInvoiceNumber = (lastInvoice.invoiceNumber || 1000) + 1;
+                }
+                
+                // إعداد بيانات الفاتورة
+                const invoiceData = {
+                    invoiceNumber: nextInvoiceNumber,
+                    companyId: companyId,
+                    companyName: companyName,
+                    items: invoiceItems.map(item => ({
+                        productCode: item.code,
+                        productName: item.name,
+                        price: item.price,
+                        quantity: item.quantity,
+                        total: item.total
+                    })),
+                    total: invoiceItems.reduce((sum, item) => sum + (item.total || 0), 0),
+                    createdBy: currentUser.uid,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    status: 'pending',
+                    deliveryStatus: 'pending'
+                };
+                
+                // حفظ الفاتورة في Firebase
+                await db.collection('invoices').add(invoiceData);
+                
+                // تحديث رقم الفاتورة التالي
+                document.getElementById('invoiceNumber').value = nextInvoiceNumber + 1;
+                
+                showAlert(`تم حفظ الفاتورة رقم ${nextInvoiceNumber} بنجاح وتم ترحيلها إلى الطلبات المرحلة`, 'success');
+                
+                // إعادة تعيين الفاتورة
+                invoiceItems = [];
+                updateInvoiceTable();
+                document.getElementById('selectedCompany').value = 'لم يتم اختيار شركة بعد';
+                document.getElementById('selectedCompanyId').value = '';
+                
+                // تحديث قائمة الفواتير
+                await loadInvoices();
+                
+            } catch (error) {
+                console.error("خطأ في حفظ الفاتورة:", error);
+                showAlert('حدث خطأ في حفظ الفاتورة', 'error');
+            }
+        });
+
+        // علامة التسليم
+        async function markAsDelivered(invoiceId) {
+            try {
+                await db.collection('invoices').doc(invoiceId).update({
+                    deliveryStatus: 'delivered',
+                    deliveredAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+                
+                showAlert('تم تحديث حالة التسليم', 'success');
+                await loadInvoices();
+                
+            } catch (error) {
+                console.error("خطأ في تحديث حالة التسليم:", error);
+                showAlert('حدث خطأ في تحديث حالة التسليم', 'error');
+            }
+        }
+
+        // عرض الفاتورة
+        async function viewInvoice(invoiceId) {
+            try {
+                const invoiceDoc = await db.collection('invoices').doc(invoiceId).get();
+                if (invoiceDoc.exists) {
+                    const invoice = invoiceDoc.data();
+                    alert(`عرض الفاتورة رقم ${invoice.invoiceNumber}\nالشركة: ${invoice.companyName}\nالإجمالي: ${invoice.total} ج.م`);
+                }
+            } catch (error) {
+                console.error("خطأ في عرض الفاتورة:", error);
+                showAlert('حدث خطأ في عرض الفاتورة', 'error');
+            }
+        }
+
+        // عرض الشركة
+        async function viewCompany(companyId) {
+            try {
+                const companyDoc = await db.collection('companies').doc(companyId).get();
+                if (companyDoc.exists) {
+                    const company = companyDoc.data();
+                    alert(`عرض شركة: ${company.name}\nكود: ${company.code}\nعدد الأصناف: ${company.products ? company.products.length : 0}`);
+                }
+            } catch (error) {
+                console.error("خطأ في عرض الشركة:", error);
+                showAlert('حدث خطأ في عرض الشركة', 'error');
+            }
+        }
+
+        // تعديل الشركة
+        async function editCompany(companyId) {
+            showAlert('ميزة التعديل قيد التطوير', 'warning');
+        }
+
+        // البحث في الطلبات
+        document.getElementById('searchOrdersBtn').addEventListener('click', async function() {
+            const searchTerm = document.getElementById('searchOrders').value.toLowerCase();
+            
+            // تصفية الفواتير المحلية بناءً على مصطلح البحث
+            const filteredInvoices = invoices.filter(invoice => {
+                return (
+                    (invoice.invoiceNumber && invoice.invoiceNumber.toString().includes(searchTerm)) ||
+                    (invoice.companyName && invoice.companyName.toLowerCase().includes(searchTerm)) ||
+                    (invoice.companyCode && invoice.companyCode.toLowerCase().includes(searchTerm))
+                );
+            });
+            
+            // تحديث الجدول بالنتائج المصفاة
+            const tableBody = document.getElementById('ordersTableBody');
+            tableBody.innerHTML = '';
+            
+            filteredInvoices.forEach(invoice => {
+                const row = tableBody.insertRow();
+                row.innerHTML = `
+                    <td>${invoice.invoiceNumber || invoice.id}</td>
+                    <td>${invoice.companyName || 'غير معروف'}</td>
+                    <td>${invoice.companyCode || 'غير معروف'}</td>
+                    <td>${invoice.total ? invoice.total.toFixed(2) + ' ج.م' : '0.00 ج.م'}</td>
+                    <td>${invoice.createdAt ? new Date(invoice.createdAt.seconds * 1000).toLocaleDateString('ar-EG') : 'غير معروف'}</td>
+                    <td>
+                        <span class="badge" style="background-color: ${invoice.deliveryStatus === 'delivered' ? 'var(--success-color)' : 'var(--accent-color)'}; color: white; padding: 5px 10px; border-radius: 4px;">
+                            ${invoice.deliveryStatus === 'delivered' ? 'تم التسليم' : 'لم يتم التسليم'}
+                        </span>
+                    </td>
+                    <td>
+                        <button class="btn btn-sm btn-success" style="padding: 5px 10px; font-size: 14px;" onclick="markAsDelivered('${invoice.id}')">
+                            <i class="fas fa-check"></i> تم التسليم
+                        </button>
+                        <button class="btn btn-sm btn-primary" style="padding: 5px 10px; font-size: 14px;" onclick="viewInvoice('${invoice.id}')">
+                            <i class="fas fa-eye"></i> عرض
+                        </button>
+                    </td>
+                `;
+            });
+            
+            if (filteredInvoices.length === 0) {
+                tableBody.innerHTML = `
+                    <tr>
+                        <td colspan="7" style="text-align: center; color: #999;">لم يتم العثور على نتائج</td>
+                    </tr>
+                `;
+            }
+        });
+
+        // إضافة منتج إلى عملية البيع
+        document.getElementById('addSaleProductBtn').addEventListener('click', function() {
+            const productCode = document.getElementById('saleProductCode').value;
+            const quantity = parseInt(document.getElementById('saleProductQuantity').value);
+            
+            if (!productCode || !quantity || quantity <= 0) {
+                showAlert('يرجى إدخال كود المنتج وكمية صحيحة', 'error');
+                return;
+            }
+            
+            // بيانات المنتج الافتراضية
+            const product = {
+                code: productCode,
+                name: 'منتج ' + productCode,
+                price: (Math.floor(Math.random() * 100) + 10) * 1.14, // سعر مع زيادة 14%
+                quantity: quantity
+            };
+            
+            // حساب المجموع
+            product.total = product.price * quantity;
+            
+            // إضافة المنتج إلى قائمة البيع
+            saleItems.push(product);
+            
+            // تحديث جدول البيع
+            updateSaleTable();
+            
+            // تفريغ حقول الإدخال
+            document.getElementById('saleProductCode').value = '';
+            document.getElementById('saleProductQuantity').value = '1';
+            
+            // تركيز على حقل كود المنتج
+            document.getElementById('saleProductCode').focus();
+            
+            showAlert('تم إضافة المنتج إلى عملية البيع', 'success');
+        });
+
+        // تحديث جدول البيع
+        function updateSaleTable() {
+            const tableBody = document.getElementById('saleItems');
+            let totalSale = 0;
+            
+            // تفريغ الجدول
+            tableBody.innerHTML = '';
+            
+            // إضافة جميع العناصر
+            saleItems.forEach((item, index) => {
+                const row = tableBody.insertRow();
+                row.innerHTML = `
+                    <td>${item.code}</td>
+                    <td>${item.name}</td>
+                    <td>${item.price.toFixed(2)} ج.م</td>
+                    <td>${item.quantity}</td>
+                    <td>${item.total.toFixed(2)} ج.م</td>
+                    <td>
+                        <button class="btn btn-sm btn-danger" onclick="removeSaleItem(${index})" style="padding: 5px 10px; font-size: 14px;">
+                            <i class="fas fa-trash"></i> حذف
+                        </button>
+                    </td>
+                `;
+                
+                totalSale += item.total;
+            });
+            
+            // تحديث إجمالي البيع
+            document.getElementById('saleTotal').value = totalSale.toFixed(2) + ' ج.م';
+            
+            // تحديث المبلغ المتبقي
+            calculateChange();
+        }
+
+        // حذف عنصر من عملية البيع
+        function removeSaleItem(index) {
+            saleItems.splice(index, 1);
+            updateSaleTable();
+            showAlert('تم حذف المنتج من عملية البيع', 'success');
+        }
+
+        // حساب المبلغ المتبقي (الخردة)
+        function calculateChange() {
+            const amountReceived = parseFloat(document.getElementById('amountReceived').value) || 0;
+            const saleTotal = saleItems.reduce((total, item) => total + item.total, 0);
+            const change = amountReceived - saleTotal;
+            
+            document.getElementById('changeAmount').value = change >= 0 ? change.toFixed(2) + ' ج.م' : '0.00 ج.م';
+            
+            // تغيير اللون إذا كان المبلغ المتبقي سالباً
+            if (change < 0) {
+                document.getElementById('changeAmount').style.color = 'var(--accent-color)';
+            } else {
+                document.getElementById('changeAmount').style.color = 'var(--success-color)';
+            }
+        }
+
+        // تحديث المبلغ المتبقي عند تغيير المبلغ المستلم
+        document.getElementById('amountReceived').addEventListener('input', calculateChange);
+
+        // إتمام عملية البيع
+        document.getElementById('completeSaleBtn').addEventListener('click', async function() {
+            if (saleItems.length === 0) {
+                showAlert('لا يمكن إتمام عملية بيع فارغة', 'error');
+                return;
+            }
+            
+            const amountReceived = parseFloat(document.getElementById('amountReceived').value) || 0;
+            const saleTotal = saleItems.reduce((total, item) => total + item.total, 0);
+            
+            if (amountReceived < saleTotal) {
+                showAlert(`المبلغ المستلم غير كافي. الإجمالي: ${saleTotal.toFixed(2)} ج.م`, 'error');
+                return;
+            }
+            
+            try {
+                // حفظ عملية البيع في Firebase
+                const saleData = {
+                    items: saleItems,
+                    total: saleTotal,
+                    amountReceived: amountReceived,
+                    change: amountReceived - saleTotal,
+                    createdBy: currentUser.uid,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    type: 'retail'
+                };
+                
+                await db.collection('sales').add(saleData);
+                
+                // إتمام عملية البيع
+                const change = amountReceived - saleTotal;
+                showAlert(`تم إتمام عملية البيع بنجاح. المبلغ المتبقي للعميل: ${change.toFixed(2)} ج.م`, 'success');
+                
+                // إعادة تعيين عملية البيع
+                saleItems = [];
+                updateSaleTable();
+                document.getElementById('amountReceived').value = '';
+                calculateChange();
+                
+            } catch (error) {
+                console.error("خطأ في حفظ عملية البيع:", error);
+                showAlert('حدث خطأ في حفظ عملية البيع', 'error');
+            }
+        });
+
+        // طباعة الإيصال
+        document.getElementById('printReceiptBtn').addEventListener('click', function() {
+            if (saleItems.length === 0) {
+                showAlert('لا يوجد عناصر لطباعة إيصال لها', 'error');
+                return;
+            }
+            
+            // فتح نافذة الطباعة
+            const printContent = generateReceiptContent();
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(printContent);
+            printWindow.document.close();
+            printWindow.focus();
+            printWindow.print();
+            printWindow.close();
+        });
+
+        // إنشاء محتوى الإيصال للطباعة
+        function generateReceiptContent() {
+            const saleTotal = saleItems.reduce((total, item) => total + item.total, 0);
+            const amountReceived = parseFloat(document.getElementById('amountReceived').value) || 0;
+            const change = amountReceived - saleTotal;
+            
+            let itemsHTML = '';
+            saleItems.forEach(item => {
+                itemsHTML += `
+                    <tr>
+                        <td>${item.code}</td>
+                        <td>${item.name}</td>
+                        <td>${item.quantity}</td>
+                        <td>${item.price.toFixed(2)} ج.م</td>
+                        <td>${item.total.toFixed(2)} ج.م</td>
+                    </tr>
+                `;
+            });
+            
+            return `
+                <!DOCTYPE html>
+                <html dir="rtl">
+                <head>
+                    <meta charset="UTF-8">
+                    <title>إيصال بيع</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; padding: 20px; }
+                        .receipt-header { text-align: center; margin-bottom: 20px; }
+                        .receipt-title { font-size: 24px; font-weight: bold; margin-bottom: 10px; }
+                        .receipt-info { margin-bottom: 20px; }
+                        table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+                        th, td { border: 1px solid #ddd; padding: 8px; text-align: center; }
+                        th { background-color: #f2f2f2; }
+                        .total { font-size: 18px; font-weight: bold; margin-top: 20px; }
+                        .footer { text-align: center; margin-top: 30px; font-size: 12px; color: #666; }
+                    </style>
+                </head>
+                <body>
+                    <div class="receipt-header">
+                        <div class="receipt-title">Market Pro</div>
+                        <div>إيصال بيع</div>
+                        <div>${new Date().toLocaleDateString('ar-EG')} - ${new Date().toLocaleTimeString('ar-EG')}</div>
+                    </div>
+                    
+                    <div class="receipt-info">
+                        <div>اسم البائع: ${currentUser.name || currentUser.username}</div>
+                    </div>
+                    
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>كود</th>
+                                <th>اسم المنتج</th>
+                                <th>الكمية</th>
+                                <th>السعر</th>
+                                <th>المجموع</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${itemsHTML}
+                        </tbody>
+                    </table>
+                    
+                    <div class="total">
+                        <div>الإجمالي: ${saleTotal.toFixed(2)} ج.م</div>
+                        <div>المبلغ المستلم: ${amountReceived.toFixed(2)} ج.م</div>
+                        <div>المبلغ المتبقي: ${change.toFixed(2)} ج.م</div>
+                    </div>
+                    
+                    <div class="footer">
+                        <div>شكراً لتعاملكم مع Market Pro</div>
+                        <div>نظام إدارة السوبر ماركت المتكامل</div>
+                    </div>
+                </body>
+                </html>
+            `;
+        }
+
+        // تبديل السمة الزجاجية
+        document.getElementById('styleToggle').addEventListener('click', function() {
+            isGlassTheme = !isGlassTheme;
+            
+            if (isGlassTheme) {
+                // تطبيق السمة الزجاجية
+                document.body.classList.add('glass-effect');
+                document.querySelector('.header').classList.add('glass-effect');
+                document.querySelectorAll('.card').forEach(card => {
+                    card.classList.add('glass-effect');
+                });
+                document.querySelectorAll('.modal-content').forEach(modal => {
+                    modal.classList.add('glass-effect');
+                });
+                document.querySelector('.login-card').classList.add('glass-effect');
+                this.innerHTML = '<i class="fas fa-paint-roller"></i>';
+                showAlert('تم تفعيل السمة الزجاجية', 'success');
+            } else {
+                // إزالة السمة الزجاجية
+                document.body.classList.remove('glass-effect');
+                document.querySelector('.header').classList.remove('glass-effect');
+                document.querySelectorAll('.card').forEach(card => {
+                    card.classList.remove('glass-effect');
+                });
+                document.querySelectorAll('.modal-content').forEach(modal => {
+                    modal.classList.remove('glass-effect');
+                });
+                document.querySelector('.login-card').classList.remove('glass-effect');
+                this.innerHTML = '<i class="fas fa-palette"></i>';
+                showAlert('تم إلغاء السمة الزجاجية', 'success');
+            }
+        });
+
+        // زر الإشعارات
+        document.getElementById('notificationsBtn').addEventListener('click', function() {
+            showAlert('لا توجد إشعارات جديدة حالياً.', 'warning');
+        });
+
+        // زر تسجيل الخروج
+        document.getElementById('logoutBtn').addEventListener('click', function() {
+            if (confirm('هل أنت متأكد من تسجيل الخروج؟')) {
+                // تسجيل الخروج من Firebase
+                auth.signOut().then(() => {
+                    // إعادة تعيين التطبيق
+                    currentUser = null;
+                    invoiceItems = [];
+                    saleItems = [];
+                    companies = [];
+                    products = [];
+                    invoices = [];
+                    
+                    // إخفاء التطبيق وإظهار شاشة تسجيل الدخول
+                    document.getElementById('mainApp').style.display = 'none';
+                    document.getElementById('loginScreen').style.display = 'flex';
+                    
+                    // تفريغ حقول تسجيل الدخول
+                    document.getElementById('username').value = '';
+                    document.getElementById('password').value = '';
+                    
+                    showAlert('تم تسجيل الخروج بنجاح', 'success');
+                }).catch(error => {
+                    console.error("خطأ في تسجيل الخروج:", error);
+                });
+            }
+        });
+
+        // إضافة تأثير التألق عند التركيز على الحقول
+        const focusInputs = document.querySelectorAll('.glow-on-focus');
+        focusInputs.forEach(input => {
+            input.addEventListener('focus', function() {
+                this.style.boxShadow = '0 0 15px rgba(52, 152, 219, 0.5)';
+            });
+            
+            input.addEventListener('blur', function() {
+                this.style.boxShadow = '';
+            });
+        });
+
+        // تهيئة التطبيق عند التحميل
+        document.addEventListener('DOMContentLoaded', function() {
+            // تعيين التواريخ الافتراضية للبحث
+            const today = new Date().toISOString().split('T')[0];
+            document.querySelectorAll('input[type="date"]').forEach(input => {
+                if (input.id === 'startDate' || input.id === 'endDate') {
+                    input.value = today;
+                }
+                input.max = today;
+            });
+            
+            // إضافة تأثيرات للزر الجانبي على الأجهزة المحمولة
+            if (window.innerWidth <= 768) {
+                document.getElementById('menuToggle').addEventListener('touchstart', function() {
+                    this.style.transform = 'scale(0.95)';
+                });
+                
+                document.getElementById('menuToggle').addEventListener('touchend', function() {
+                    this.style.transform = '';
+                });
+            }
+            
+            // تهيئة بيانات اختبارية إذا لزم الأمر
+            initializeSampleData();
+        });
+
+        // تهيئة بيانات اختبارية
+        async function initializeSampleData() {
+            try {
+                // التحقق مما إذا كانت هناك بيانات في قاعدة البيانات
+                const usersSnapshot = await db.collection('users').get();
+                
+                if (usersSnapshot.empty) {
+                    // إضافة مستخدم افتراضي
+                    const adminUser = {
+                        username: 'admin',
+                        name: 'مدير النظام',
+                        role: 'مدير',
+                        avatar: 'م',
+                        email: 'admin@marketpro.com',
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                    };
+                    
+                    // ملاحظة: في التطبيق الحقيقي، يجب استخدام Firebase Authentication
+                    // هذا مجرد مثال للبيانات الاختبارية
+                    await db.collection('users').add(adminUser);
+                    
+                    // إضافة شركات افتراضية
+                    const sampleCompanies = [
+                        {
+                            code: '10',
+                            name: 'شركة الأغذية المتحدة',
+                            products: [
+                                { code: 'P001', name: 'أرز شعير', priceBeforeTax: 15, priceAfterTax: 17 },
+                                { code: 'P002', name: 'زيت ذرة', priceBeforeTax: 25, priceAfterTax: 28.5 }
+                            ],
+                            createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                        },
+                        {
+                            code: '11',
+                            name: 'شركة المشروبات المصرية',
+                            products: [
+                                { code: 'P003', name: 'مياه معدنية', priceBeforeTax: 5, priceAfterTax: 5.7 }
+                            ],
+                            createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                        }
+                    ];
+                    
+                    for (const company of sampleCompanies) {
+                        await db.collection('companies').add(company);
+                    }
+                    
+                    console.log("تم تهيئة البيانات الاختبارية بنجاح");
+                }
+            } catch (error) {
+                console.error("خطأ في تهيئة البيانات الاختبارية:", error);
+            }
+        }
+    </script>
+</body>
+</html>
